@@ -3475,6 +3475,8 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
   const dragDepthRef = useRef(0);
   const effectiveSuggestedAssigneeValue = suggestedAssigneeValue ?? currentAssigneeValue;
   const [reassignTarget, setReassignTarget] = useState(effectiveSuggestedAssigneeValue);
+  // AIW: track manual reassign selection so a new suggestion does not clobber it.
+  const [hasManuallySelectedReassign, setHasManuallySelectedReassign] = useState(false);
   const [noAssigneeDialogOpen, setNoAssigneeDialogOpen] = useState(false);
   const [dismissedCoachToken, setDismissedCoachToken] = useState<string | null>(null);
   const resolvedIssueWorkMode: IssueWorkMode = issueWorkMode ?? "standard";
@@ -3526,8 +3528,10 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
   }, []);
 
   useEffect(() => {
-    setReassignTarget(effectiveSuggestedAssigneeValue);
-  }, [effectiveSuggestedAssigneeValue]);
+    if (!hasManuallySelectedReassign) {
+      setReassignTarget(effectiveSuggestedAssigneeValue);
+    }
+  }, [effectiveSuggestedAssigneeValue, hasManuallySelectedReassign]);
 
   useEffect(() => {
     setPendingWorkMode(resolvedIssueWorkMode);
@@ -3575,6 +3579,7 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
     const workModeChanged = pendingWorkMode !== resolvedIssueWorkMode;
     setSubmitting(true);
     setBody("");
+    setHasManuallySelectedReassign(false);
     try {
       if (workModeChanged && onWorkModeChange) {
         await onWorkModeChange(pendingWorkMode);
@@ -4021,7 +4026,10 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
             noneLabel="No assignee"
             searchPlaceholder="Search assignees..."
             emptyMessage="No assignees found."
-            onChange={setReassignTarget}
+            onChange={(value) => {
+              setHasManuallySelectedReassign(true);
+              setReassignTarget(value);
+            }}
             className="h-8 text-xs"
             renderTriggerValue={(option) => {
               if (!option) return <span className="text-muted-foreground">Assignee</span>;

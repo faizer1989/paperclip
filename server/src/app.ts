@@ -410,7 +410,10 @@ export async function createApp(
           port: hmrPort,
           clientPort: hmrPort,
         },
-        allowedHosts: privateHostnameGateEnabled ? Array.from(privateHostnameAllowSet) : undefined,
+        // AIW: always serve the resolved allow-set so the Authentik/Caddy reverse
+        // proxy host (paperclip.unpackai.org) is accepted even when the private-host
+        // gate is disabled. Restores the deployed customization on top of upstream.
+        allowedHosts: Array.from(privateHostnameAllowSet),
       },
     });
     viteHtmlRenderer = createCachedViteHtmlRenderer({

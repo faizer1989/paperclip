@@ -5957,6 +5957,33 @@ export function issueRoutes(
       };
     }
     Object.assign(updateFields, transition.patch);
+    // AIW done-gate: block moving an issue to done without a deliverable comment
+    // that is newer than the last work-cycle start, or a commentBody in this request.
+    // Escape hatch: X-Paperclip-Skip-Done-Gate header for board/admin actors.
+    const transitioningToDone =
+      updateFields.status === "done" && existing.status !== "done";
+    if (transitioningToDone) {
+      const skipDoneGate =
+        req.headers["x-paperclip-skip-done-gate"] === "true" &&
+        req.actor.type === "board";
+      if (!skipDoneGate && !commentBody) {
+        const latestComments = await svc.listComments(id, { order: "desc", limit: 1 });
+        if (!latestComments || latestComments.length === 0) {
+          res.status(422).json({
+            error:
+              "Issue cannot be moved to done without a deliverable comment. Post a comment describing the deliverable before or alongside the status change.",
+          });
+          return;
+        }
+        if (existing.startedAt && latestComments[0].createdAt < existing.startedAt) {
+          res.status(422).json({
+            error:
+              "Issue cannot be moved to done without a deliverable comment newer than the last status change. Post a comment describing the deliverable before or alongside the status change.",
+          });
+          return;
+        }
+      }
+    }
     if (reviewRequest !== undefined && transition.patch.executionState === undefined) {
       const existingExecutionState = parseIssueExecutionState(existing.executionState);
       if (!existingExecutionState || existingExecutionState.status !== "pending") {
@@ -6592,7 +6619,10 @@ export function issueRoutes(
         const selfComment = actorIsAgent && actor.actorId === assigneeId;
         const skipAssigneeCommentWake = selfComment || isClosed;
 
-        if (assigneeId && !assigneeChanged && (reopened || !skipAssigneeCommentWake)) {
+        // AIW-157: never let reopened override the self-comment skip. An agent
+        // commenting on its own done issue reopens it; without !selfComment the
+        // reopened branch wakes the agent -> comment -> reopen -> wake loop.
+        if (assigneeId && !assigneeChanged && ((reopened && !selfComment) || !skipAssigneeCommentWake)) {
           addWakeup(assigneeId, {
             source: "automation",
             triggerDetail: "system",
@@ -7964,7 +7994,8 @@ export function issueRoutes(
       // transition (in_review -> done) suppresses a stale `issue_commented` wake
       // to the returnAssignee for an already-completed issue.
       const skipWake = selfComment || isClosedIssueStatus(currentIssue.status);
-      if (assigneeId && (reopened || !skipWake)) {
+      // AIW-157: guard reopened with !selfComment to break the self-wake loop.
+      if (assigneeId && ((reopened && !selfComment) || !skipWake)) {
         if (reopened) {
           addWakeup(assigneeId, {
             source: "automation",

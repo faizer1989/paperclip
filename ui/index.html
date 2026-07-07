@@ -45,5 +45,52 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <script>
+(function() {
+  function injectBtn() {
+    if (document.getElementById('ak-account-wrap')) return true;
+    var target = document.querySelector('div.border-b.h-12.shrink-0');
+    if (!target) return false;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'ak-account-wrap';
+    wrap.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:center;margin-left:auto;padding-right:12px;padding-left:8px;height:28px;width:48px;';
+
+    var btn = document.createElement('button');
+    btn.id = 'ak-account-btn';
+    btn.title = 'Account';
+    btn.style.cssText = 'width:28px;min-width:28px;max-width:28px;height:28px;min-height:28px;max-height:28px;border-radius:50%;background:var(--muted,rgba(255,255,255,0.1));border:1px solid var(--border,rgba(255,255,255,0.15));cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:center;color:var(--muted-foreground,rgba(255,255,255,0.65));padding:0;outline:none;box-sizing:border-box;overflow:hidden;line-height:1;';
+
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
+
+    var dropdown = document.createElement('div');
+    dropdown.id = 'ak-dropdown';
+    dropdown.style.cssText = 'position:absolute;right:8px;top:calc(100% + 6px);background:var(--background,#1a1a1a);border:1px solid var(--border,rgba(255,255,255,0.15));border-radius:8px;min-width:130px;box-shadow:0 4px 24px rgba(0,0,0,0.35);overflow:hidden;z-index:9999;display:none;';
+
+    var link = document.createElement('a');
+    link.href = '/outpost.goauthentik.io/sign_out';
+    link.style.cssText = 'display:flex;align-items:center;gap:8px;padding:11px 14px;color:var(--foreground,#fff);text-decoration:none;font-size:13px;white-space:nowrap;font-family:inherit;';
+    link.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign out';
+    link.onmouseenter = function() { link.style.background = 'var(--muted,rgba(255,255,255,0.08))'; };
+    link.onmouseleave = function() { link.style.background = ''; };
+
+    dropdown.appendChild(link);
+    wrap.appendChild(btn);
+    wrap.appendChild(dropdown);
+    target.appendChild(wrap);
+
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    });
+    document.addEventListener('click', function() { dropdown.style.display = 'none'; });
+    return true;
+  }
+
+  if (!injectBtn()) {
+    var obs = new MutationObserver(function() { if (injectBtn()) obs.disconnect(); });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+</script></body>
 </html>
